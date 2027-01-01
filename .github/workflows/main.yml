@@ -1,0 +1,38 @@
+name: Auto Reels Factory
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_video:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: تحميل الملفات
+        uses: actions/checkout@v4
+
+      - name: إعداد بايثون
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: تثبيت المكتبات
+        run: |
+          pip install edge-tts moviepy==1.0.3 pillow numpy
+
+      - name: 1. تجهيز السيناريو وحزمة النشر
+        run: python 1_script.py
+
+      - name: 2. توليد الصوت والصور
+        run: python 2_assets.py
+
+      - name: 3. المونتاج وإخراج الفيديو
+        run: python 3_editor.py
+
+      - name: رفع الفيديو وملف النشر للتحميل
+        uses: actions/upload-artifact@v4
+        with:
+          name: ready-to-publish-pack
+          path: |
+            build/output.mp4
+            build/publish_pack.txt
