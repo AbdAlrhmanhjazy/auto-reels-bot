@@ -18,7 +18,7 @@ jobs:
 
       - name: تثبيت المكتبات
         run: |
-          pip install edge-tts moviepy==1.0.3 pillow numpy
+          pip install edge-tts moviepy==1.0.3 pillow==9.5.0 numpy
 
       - name: 1. تجهيز السيناريو وحزمة النشر
         run: python 1_script.py
