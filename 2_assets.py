@@ -5,22 +5,33 @@ import urllib.request
 import time
 import edge_tts
 from moviepy.editor import AudioFileClip
+from PIL import Image
 
-def download_image(prompt, output_path, retries=3):
+def create_fallback_image(output_path, width=720, height=1280):
+    # ينشئ صورة خلفية داكنة أنيقة في حال تعذر تحميل الصورة من الموقع
+    img = Image.new("RGB", (width, height), (18, 22, 34))
+    img.save(output_path, "JPEG")
+    print(f"⚠️ تم إنشاء صورة احتياطية بديلة: {output_path}")
+
+def download_image(prompt, output_path, retries=4):
     encoded_prompt = urllib.request.quote(prompt)
     url = f"https://image.pollinations.ai/prompt/{encoded_prompt}?width=720&height=1280&nologo=true&enhance=true"
-    headers = {'User-Agent': 'Mozilla/5.0'}
+    headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'}
     
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=60) as response, open(output_path, 'wb') as out_file:
                 out_file.write(response.read())
-            print(f"✅ تم تحميل الصورة: {output_path}")
-            return True
+            if os.path.exists(output_path) and os.path.getsize(output_path) > 1000:
+                print(f"✅ تم تحميل الصورة: {output_path}")
+                return True
         except Exception as e:
             print(f"⚠️ فشل تحميل الصورة (محاولة {attempt+1}): {e}")
-            time.sleep(3)
+            time.sleep(5)
+            
+    # إذا فشلت كل المحاولات، ننشئ صورة احتياطية عشان البوت ما يوقف
+    create_fallback_image(output_path)
     return False
 
 async def generate_audio(text, voice, output_path):
@@ -52,6 +63,7 @@ async def main():
         
         download_image(scene["image_prompt"], img_path)
         scene["image_path"] = img_path
+        time.sleep(2)  # فاصل بسيط بين كل طلب صورة
         
     with open("build/project_ready.json", "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
